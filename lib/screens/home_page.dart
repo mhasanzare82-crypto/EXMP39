@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:docx_dart/docx_dart.dart' as docx;
