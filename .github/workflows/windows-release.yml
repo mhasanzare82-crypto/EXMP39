@@ -31,14 +31,17 @@ jobs:
         run: |
           $cmakePath = "windows/CMakeLists.txt"
           $cmake = Get-Content $cmakePath -Raw
-          $projectLine = 'project(${BINARY_NAME} LANGUAGES CXX)'
-          if (-not $cmake.Contains($projectLine)) {
-            throw "Could not find the expected project() declaration in windows/CMakeLists.txt"
+          $projectPattern = '(?m)^project\\([^\\r\\n]*\\)'
+          $projectMatch = [regex]::Match($cmake, $projectPattern)
+          if (-not $projectMatch.Success) {
+            throw "Could not find a project() declaration in windows/CMakeLists.txt"
           }
-          $replacement = $projectLine + "`r`nadd_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)"
-          $cmake = $cmake.Replace($projectLine, $replacement)
-          Set-Content -Path $cmakePath -Value $cmake -NoNewline -Encoding utf8
-
+          $definition = "add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)"
+          if (-not $cmake.Contains($definition)) {
+            $insertAt = $projectMatch.Index + $projectMatch.Length
+            $cmake = $cmake.Insert($insertAt, "`r`n$definition")
+            Set-Content -Path $cmakePath -Value $cmake -NoNewline -Encoding utf8
+          }
       - name: Resolve dependencies
         run: flutter pub get
 
