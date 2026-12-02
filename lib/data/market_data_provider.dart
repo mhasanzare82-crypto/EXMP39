@@ -123,9 +123,16 @@ class LBankProvider implements MarketDataProvider {
       marketType: 'Spot',
       price: _number(ticker['latest']),
       changePercent: _number(ticker['change']),
-      quoteTime: DateTime.tryParse((row['timestamp'] ?? '').toString()),
+      quoteTime: _dateFromEpoch(row['timestamp']),
     );
   }
 }
 
 double? _number(dynamic value) => value == null ? null : double.tryParse(value.toString());
+
+DateTime? _dateFromEpoch(dynamic value) {
+  final milliseconds = int.tryParse(value?.toString() ?? '');
+  return milliseconds == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(milliseconds, isUtc: true);
+}
