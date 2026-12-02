@@ -1,0 +1,45 @@
+name: Windows Desktop Build
+
+on:
+  push:
+    branches:
+      - feature/full-app-migration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Windows runner
+        run: flutter create --platforms=windows --project-name=lbank_gold .
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package release
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "build/lbank-gold-windows.zip" -Force
+
+      - name: Upload Windows release
+        uses: actions/upload-artifact@v4
+        with:
+          name: lbank-gold-windows-release
+          path: build/lbank-gold-windows.zip
+          if-no-files-found: error
+          retention-days: 14

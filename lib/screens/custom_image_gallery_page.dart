@@ -599,24 +599,41 @@ class _GalleryImageViewerState extends State<_GalleryImageViewer> {
 
       var savedToDeviceGallery = false;
       try {
-        await SaverGallery.saveImage(
-          byteData.buffer.asUint8List(),
-          fileName: p.basename(outputPath),
-          androidRelativePath: 'Pictures/LBank Gold',
-          skipIfExists: false,
-        );
-        savedToDeviceGallery = true;
+        if (Platform.isAndroid || Platform.isIOS) {
+          await SaverGallery.saveImage(
+            byteData.buffer.asUint8List(),
+            fileName: p.basename(outputPath),
+            androidRelativePath: 'Pictures/LBank Gold',
+            skipIfExists: false,
+          );
+          savedToDeviceGallery = true;
+        } else if (Platform.isWindows) {
+          // Windows has no public photo gallery; export an accessible copy.
+          final downloadsDir = await getDownloadsDirectory();
+          if (downloadsDir != null) {
+            final exportDir = Directory(
+              p.join(downloadsDir.path, 'LBank Gold'),
+            );
+            await exportDir.create(recursive: true);
+            await File(outputPath).copy(
+              p.join(exportDir.path, p.basename(outputPath)),
+            );
+            savedToDeviceGallery = true;
+          }
+        }
       } catch (_) {
-        // The private app copy is already saved; public-gallery failure
-        // should not undo the in-app save.
+        // The private app copy is already saved; export failure is non-fatal.
       }
 
       if (!mounted) return;
-      _showMessage(
-        savedToDeviceGallery
-            ? 'نسخه ویرایش‌شده داخل برنامه و گالری گوشی ذخیره شد.'
-            : 'نسخه ویرایش‌شده داخل برنامه ذخیره شد؛ ذخیره در گالری گوشی ناموفق بود.',
-      );
+      final saveMessage = Platform.isWindows
+          ? (savedToDeviceGallery
+              ? 'نسخه ویرایش‌شده داخل برنامه و پوشه Downloads/LBank Gold ذخیره شد.'
+              : 'نسخه ویرایش‌شده داخل برنامه ذخیره شد.')
+          : (savedToDeviceGallery
+              ? 'نسخه ویرایش‌شده داخل برنامه و گالری گوشی ذخیره شد.'
+              : 'نسخه ویرایش‌شده داخل برنامه ذخیره شد؛ ذخیره در گالری گوشی ناموفق بود.');
+      _showMessage(saveMessage);
       setState(() {
         _points.clear();
         _drawingMode = false;

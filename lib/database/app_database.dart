@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
@@ -23,7 +26,14 @@ class AppDatabase {
   }
 
   Future<Database> _openDatabase() async {
-    final databasesPath = await getDatabasesPath();
+    late final String databasesPath;
+    if (Platform.isWindows) {
+      final supportDirectory = await getApplicationSupportDirectory();
+      databasesPath = p.join(supportDirectory.path, 'databases');
+      await Directory(databasesPath).create(recursive: true);
+    } else {
+      databasesPath = await getDatabasesPath();
+    }
 
     final path = p.join(
       databasesPath,

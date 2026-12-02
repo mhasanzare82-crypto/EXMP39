@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -2080,6 +2081,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _customItemsTab(),
     ];
 
+    final desktop = Platform.isWindows;
+    final tabContent = IndexedStack(
+      index: _tabIndex,
+      children: tabs,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -2132,11 +2139,50 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             )
           : null,
-      body: IndexedStack(
-        index: _tabIndex,
-        children: tabs,
-      ),
-      bottomNavigationBar: NavigationBar(
+      body: desktop
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NavigationRail(
+                  extended: true,
+                  selectedIndex: _tabIndex,
+                  onDestinationSelected: (index) {
+                    setState(() => _tabIndex = index);
+                  },
+                  destinations: const [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: Text('داشبورد'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.trending_up),
+                      selectedIcon: Icon(Icons.trending_up),
+                      label: Text('معاملات باز'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.analytics_outlined),
+                      selectedIcon: Icon(Icons.analytics),
+                      label: Text('تحلیل‌ها'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.analytics_outlined),
+                      selectedIcon: Icon(Icons.analytics),
+                      label: Text('گزارش‌ها'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.tune),
+                      selectedIcon: Icon(Icons.tune),
+                      label: Text('سفارشی'),
+                    ),
+                  ],
+                ),
+                const VerticalDivider(width: 1, thickness: 1),
+                Expanded(child: tabContent),
+              ],
+            )
+          : tabContent,
+      bottomNavigationBar: desktop ? null : NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (index) {
           setState(() {

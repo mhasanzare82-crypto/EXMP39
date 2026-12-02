@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'services/lbank_futures_symbols_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +11,12 @@ import 'screens/color_settings_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Windows uses SQLite FFI; mobile keeps the native sqflite backend.
+  if (Platform.isWindows) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
 
   // Start loading the complete futures symbol list into memory immediately.
   LBankFuturesSymbolsService.instance.load().catchError((_) => <String>[]);

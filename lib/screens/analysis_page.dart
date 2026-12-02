@@ -17,6 +17,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:archive/archive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:record/record.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../database/app_database.dart';
 import '../models/ticker.dart';
@@ -296,6 +297,10 @@ class _AnalysisPageState extends State<AnalysisPage> {
         !uri.hasScheme ||
         !{'http', 'https'}.contains(uri.scheme)) {
       _message('آدرس سایت باید با http:// یا https:// شروع شود.');
+      return;
+    }
+    if (Platform.isWindows) {
+      launchUrl(uri, mode: LaunchMode.externalApplication);
       return;
     }
     _websiteController = WebViewController()
@@ -1831,13 +1836,27 @@ class _FullScreenWebsiteState extends State<_FullScreenWebsite> {
   @override
   void initState() {
     super.initState();
-    controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadRequest(Uri.parse(widget.url));
+    if (!Platform.isWindows) {
+      controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..loadRequest(Uri.parse(widget.url));
+    }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('وب‌سایت تحلیل')),
-      body: WebViewWidget(controller: controller));
+        appBar: AppBar(title: const Text('وب‌سایت تحلیل')),
+        body: Platform.isWindows
+            ? Center(
+                child: FilledButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(widget.url),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('بازکردن وب‌سایت در مرورگر ویندوز'),
+                ),
+              )
+            : WebViewWidget(controller: controller),
+      );
 }

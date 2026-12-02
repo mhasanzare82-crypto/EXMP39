@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -24,8 +26,15 @@ class NotificationService {
       '@mipmap/ic_launcher',
     );
 
-    const initializationSettings = InitializationSettings(
+    const windowsSettings = WindowsInitializationSettings(
+      appName: 'LBank Gold',
+      appUserModelId: 'com.mhasanzare82.lbankgold',
+      guid: '1f5c8d2a-7b4e-4c9a-9d31-6e8a2f7b5c40',
+    );
+
+    final initializationSettings = InitializationSettings(
       android: androidSettings,
+      windows: Platform.isWindows ? windowsSettings : null,
     );
 
     await _notifications.initialize(
@@ -121,6 +130,7 @@ class NotificationService {
 
     final notificationDetails = NotificationDetails(
       android: androidDetails,
+      windows: WindowsNotificationDetails(),
     );
 
     final notificationId = DateTime.now().millisecondsSinceEpoch % 2147483647;
@@ -146,7 +156,10 @@ class NotificationService {
       id: DateTime.now().millisecondsSinceEpoch % 2147483647,
       title: title,
       body: body,
-      notificationDetails: NotificationDetails(android: _buildAndroidDetails()),
+      notificationDetails: NotificationDetails(
+        android: _buildAndroidDetails(),
+        windows: WindowsNotificationDetails(),
+      ),
     );
   }
 
@@ -164,8 +177,9 @@ class NotificationService {
       category: AndroidNotificationCategory.alarm,
     );
 
-    const notificationDetails = NotificationDetails(
+    final notificationDetails = NotificationDetails(
       android: androidDetails,
+      windows: WindowsNotificationDetails(),
     );
 
     final notificationId = DateTime.now().millisecondsSinceEpoch % 2147483647;
