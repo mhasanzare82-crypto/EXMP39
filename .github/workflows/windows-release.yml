@@ -26,22 +26,6 @@ jobs:
       - name: Generate Windows runner
         run: flutter create --platforms=windows --project-name=lbank_gold .
 
-      - name: Apply MSVC compatibility definition
-        shell: pwsh
-        run: |
-          $cmakePath = "windows/CMakeLists.txt"
-          $cmake = Get-Content $cmakePath -Raw
-          $projectPattern = '(?m)^project\\([^\\r\\n]*\\)'
-          $projectMatch = [regex]::Match($cmake, $projectPattern)
-          if (-not $projectMatch.Success) {
-            throw "Could not find a project() declaration in windows/CMakeLists.txt"
-          }
-          $definition = "add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)"
-          if (-not $cmake.Contains($definition)) {
-            $insertAt = $projectMatch.Index + $projectMatch.Length
-            $cmake = $cmake.Insert($insertAt, "`r`n$definition")
-            Set-Content -Path $cmakePath -Value $cmake -NoNewline -Encoding utf8
-          }
       - name: Resolve dependencies
         run: flutter pub get
 
