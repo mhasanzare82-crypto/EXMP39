@@ -1,3 +1,4 @@
+/// Normalized quote/search result shared by the LBank and BiQuote adapters.
 class MarketAsset {
   const MarketAsset({
     required this.source, required this.symbol, required this.description,
