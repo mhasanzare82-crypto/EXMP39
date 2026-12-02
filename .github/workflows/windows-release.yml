@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/full-app-migration
+      - fix/windows-cpp-notifications
   workflow_dispatch:
 
 permissions:
@@ -24,6 +25,19 @@ jobs:
 
       - name: Generate Windows runner
         run: flutter create --platforms=windows --project-name=lbank_gold .
+
+      - name: Apply MSVC compatibility definition
+        shell: pwsh
+        run: |
+          $cmakePath = "windows/CMakeLists.txt"
+          $cmake = Get-Content $cmakePath -Raw
+          $projectLine = 'project(${BINARY_NAME} LANGUAGES CXX)'
+          if (-not $cmake.Contains($projectLine)) {
+            throw "Could not find the expected project() declaration in windows/CMakeLists.txt"
+          }
+          $replacement = $projectLine + "`r`nadd_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)"
+          $cmake = $cmake.Replace($projectLine, $replacement)
+          Set-Content -Path $cmakePath -Value $cmake -NoNewline -Encoding utf8
 
       - name: Resolve dependencies
         run: flutter pub get
