@@ -2058,38 +2058,164 @@ class _TradeDetailsPageState extends State<TradeDetailsPage> {
       {String suffix = ''}) {
     return InkWell(
       onTap: () async {
-        final controller = TextEditingController(text: value?.toString() ?? '');
-        final next = await showDialog<double>(
+        final next = await showModalBottomSheet<double>(
           context: context,
-          builder: (ctx) => Directionality(
-            textDirection: TextDirection.rtl,
-            child: AlertDialog(
-              title: Text('ویرایش $title'),
-              content: TextField(
-                controller: controller,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true, signed: true),
-                decoration:
-                    InputDecoration(labelText: title, suffixText: suffix),
-              ),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('انصراف')),
-                FilledButton(
-                    onPressed: () {
-                      final parsed = double.tryParse(
-                          controller.text.trim().replaceAll(',', '.'));
-                      if (parsed != null && parsed.isFinite)
-                        Navigator.pop(ctx, parsed);
-                    },
-                    child: const Text('ذخیره')),
-              ],
-            ),
-          ),
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (sheetContext) {
+            String input = value?.toString() ?? '';
+            return StatefulBuilder(
+              builder: (context, setSheetState) {
+                void append(String character) {
+                  setSheetState(() {
+                    if (character == '-') {
+                      input = input.startsWith('-')
+                          ? input.substring(1)
+                          : '-$input';
+                    } else if (character == '.') {
+                      if (!input.contains('.')) {
+                        input = input.isEmpty ? '0.' : '$input.';
+                      }
+                    } else {
+                      input += character;
+                    }
+                  });
+                }
+
+                Widget keyButton(String label, {VoidCallback? onPressed}) {
+                  return SizedBox(
+                    height: 58,
+                    child: ElevatedButton(
+                      onPressed: onPressed ?? () => append(label),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: Text(label,
+                          style: const TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w600)),
+                    ),
+                  );
+                }
+
+                return SafeArea(
+                  top: false,
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Material(
+                      color: Theme.of(context).scaffoldBackgroundColor,
+                      borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(20)),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'پاک کردن',
+                                  onPressed: () =>
+                                      setSheetState(() => input = ''),
+                                  icon: const Icon(Icons.backspace_outlined),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'ورودی فعال: $title',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(sheetContext),
+                                  child: const Text('انصراف'),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              width: double.infinity,
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 12),
+                              margin: const EdgeInsets.only(bottom: 12),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                    color: Theme.of(context).dividerColor),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                input.isEmpty ? '0' : '$input $suffix',
+                                style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            GridView.count(
+                              crossAxisCount: 3,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              mainAxisSpacing: 8,
+                              crossAxisSpacing: 8,
+                              childAspectRatio: 2.25,
+                              children: [
+                                keyButton('9'),
+                                keyButton('8'),
+                                keyButton('7'),
+                                keyButton('6'),
+                                keyButton('5'),
+                                keyButton('4'),
+                                keyButton('3'),
+                                keyButton('2'),
+                                keyButton('1'),
+                                keyButton('.'),
+                                keyButton('0'),
+                                keyButton('−', onPressed: () => append('-')),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => setSheetState(() {
+                                      if (input.isNotEmpty) {
+                                        input = input.substring(0, input.length - 1);
+                                      }
+                                    }),
+                                    child: const Text('حذف رقم آخر'),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: () {
+                                      final parsed = double.tryParse(
+                                          input.trim().replaceAll(',', '.'));
+                                      if (parsed != null && parsed.isFinite) {
+                                        Navigator.pop(sheetContext, parsed);
+                                      }
+                                    },
+                                    child: const Text('ذخیره مقدار'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         );
-        controller.dispose();
         if (next == null) return;
         final Trade updated;
         switch (key) {
