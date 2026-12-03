@@ -20,6 +20,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.50.1"
           cache: true
 
       - name: Generate Windows runner
@@ -28,22 +29,76 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Verify Windows notification backend
+        shell: pwsh
+        run: |
+          $dependencies = flutter pub deps --style=compact
+          $dependencies | Write-Host
+          if (-not ($dependencies | Select-String -Pattern "flutter_local_notifications_windows 4\\.0\\.1")) {
+            throw "Expected flutter_local_notifications_windows 4.0.1. Check dependency resolution before compiling."
+          }
+
       - name: Build Windows release
         run: flutter build windows --release
 
-      - name: Prepare self-contained package
+      - name: Prepare and validate portable installation package
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $release = "build/windows/x64/runner/Release"
           $package = "build/windows-package"
+
+          if (-not (Test-Path "$release/lbank_gold.exe")) {
+            throw "Build output is missing lbank_gold.exe."
+          }
+          if (-not (Test-Path "$release/data")) {
+            throw "Build output is missing the Flutter data directory."
+          }
+
           New-Item -ItemType Directory -Force -Path $package | Out-Null
-          Copy-Item "build/windows/x64/runner/Release/*" $package -Recurse -Force
+          Copy-Item -Path "$release/*" -Destination $package -Recurse -Force
           Invoke-WebRequest -Uri "https://aka.ms/vc14/vc_redist.x64.exe" -OutFile "$package/vc_redist.x64.exe"
           Copy-Item "scripts/Install-and-Run.ps1" $package
+          Copy-Item "scripts/Install-and-Run.cmd" $package
+          @"
+          LBANK GOLD - WINDOWS INSTALLATION
+
+          1. Extract the complete downloaded package to a normal folder.
+          2. Double-click Install-and-Run.cmd.
+          3. Approve the Windows administrator prompt so the official Microsoft
+             Visual C++ x64 Runtime can be installed when it is missing.
+          4. The application starts after the runtime installer completes.
+
+          Keep all files together in the extracted folder. Do not move only
+          lbank_gold.exe: Flutter's data folder and native DLL files are required.
+          "@ | Set-Content -Path "$package/README-INSTALL.txt" -Encoding UTF8
+
+          $required = @(
+            "lbank_gold.exe",
+            "data",
+            "flutter_windows.dll",
+            "vc_redist.x64.exe",
+            "Install-and-Run.ps1",
+            "Install-and-Run.cmd",
+            "README-INSTALL.txt"
+          )
+          foreach ($item in $required) {
+            if (-not (Test-Path (Join-Path $package $item))) {
+              throw "Package validation failed: missing $item"
+            }
+          }
+
+          $dlls = Get-ChildItem -Path $package -Filter "*.dll" -File
+          if ($dlls.Count -eq 0) {
+            throw "Package validation failed: no native DLL files were copied."
+          }
+          Write-Host "Validated package contents:"
+          Get-ChildItem -Path $package -Force | Select-Object Name, Length
 
       - name: Upload Windows package
         uses: actions/upload-artifact@v4
         with:
-          name: lbank-gold-windows-installer
-          path: build/windows-package/**
+          name: lbank-gold-windows-x64
+          path: build/windows-package/
           if-no-files-found: error
           retention-days: 14
