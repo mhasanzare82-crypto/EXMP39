@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/full-app-migration
+      - feature/trade-creation-details
   workflow_dispatch:
 
 permissions:
