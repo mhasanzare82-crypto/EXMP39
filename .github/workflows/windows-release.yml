@@ -5,6 +5,7 @@ on:
     branches:
       - feature/full-app-migration
       - feature/trade-creation-details
+      - feature/open-trades-editing-tools
   workflow_dispatch:
 
 permissions:
