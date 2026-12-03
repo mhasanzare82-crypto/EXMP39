@@ -34,7 +34,7 @@ jobs:
         run: |
           $dependencies = flutter pub deps --style=compact
           $dependencies | Write-Host
-          if (-not ($dependencies | Select-String -Pattern "flutter_local_notifications_windows 4\\.0\\.1")) {
+          if (-not ($dependencies | Select-String -Pattern "flutter_local_notifications_windows 4\.0\.1")) {
             throw "Expected flutter_local_notifications_windows 4.0.1. Check dependency resolution before compiling."
           }
 
