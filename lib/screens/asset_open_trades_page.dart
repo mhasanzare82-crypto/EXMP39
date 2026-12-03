@@ -87,16 +87,18 @@ class _AssetOpenTradesPageState extends State<AssetOpenTradesPage> {
   }
 
   Future<void> _openNewTrade() async {
-    await Navigator.push(
+    final createdTrade = await Navigator.push<Trade>(
       context,
       MaterialPageRoute(
-        builder: (context) {
-          return new_trade.NewTradePage();
-        },
+        builder: (context) => new_trade.NewTradePage(),
       ),
     );
 
+    if (!mounted) return;
     await _refresh();
+
+    if (createdTrade == null || !mounted) return;
+    await _openTrade(createdTrade);
   }
 
   Future<void> _openTrade(
